@@ -1,7 +1,7 @@
 from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeoutError
 from config.logger import configure_logger
 import time
-
+#teste
 logger = configure_logger()
 
 class ExtracaoFinanceiro:
