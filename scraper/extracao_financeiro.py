@@ -19,6 +19,7 @@ class ExtracaoFinanceiro:
         """Centraliza os locators específicos da extração financeira"""
         self.locators = {
             # Navegação
+            'menu_relatorios': self.page.get_by_text("Relatorios (9)"),
             'menu_financeiro': self.page.get_by_text('Financeiro'),
             'menu_titulos_a_pagar': self.page.get_by_text('Títulos a Pagar'),
             
@@ -50,10 +51,14 @@ class ExtracaoFinanceiro:
     def _navegar_e_configurar_planilha(self):
         """Navega para a tela de Títulos a Pagar e configura a extração para planilha."""
         try:
-            logger.info("Navegando para 'Títulos a Pagar'")
-            # Acessar tela inicial Protheus; 
-            # Selecionar opção "Financeiro"; 
-            # Clicar na opção "Títulos a Pagar". 
+            logger.info("Iniciando navegação no menu...")
+            
+            # Espera o menu principal estar disponível
+            self.locators['menu_relatorios'].wait_for(state="visible", timeout=5000)
+            self.locators['menu_relatorios'].click()
+            logger.info("Menu Relatórios clicado")
+            
+            time.sleep(1)
             self.locators['menu_financeiro'].click()
             self.locators['menu_titulos_a_pagar'].click()
             

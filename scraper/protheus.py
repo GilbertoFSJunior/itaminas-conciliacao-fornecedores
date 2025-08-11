@@ -3,6 +3,7 @@ from config.settings import Settings
 from config.logger import configure_logger
 from .exceptions import FormSubmitFailed
 from .modelo_1 import Modelo_1
+from .extracao_financeiro import ExtracaoFinanceiro
 import time
 
 logger = configure_logger()
@@ -123,9 +124,14 @@ class ProtheusScraper:
                 })
 
             # 2. Execução do Modelo 1
-            modelo_1 = Modelo_1(self.page)
-            resultado_modelo = modelo_1.execucao()
-            results.append(resultado_modelo)
+            #modelo_1 = Modelo_1(self.page)
+            #resultado_modelo = modelo_1.execucao()
+            #results.append(resultado_modelo)
+
+            # 2.1 Execução Extração Financeiro
+            extracao_financeiro = ExtracaoFinanceiro(self.page)
+            resultado_extracao = extracao_financeiro.execucao()
+            results.append(resultado_extracao)
 
             # 3. Verificação final
             if any(r['status'] == 'error' for r in results):
