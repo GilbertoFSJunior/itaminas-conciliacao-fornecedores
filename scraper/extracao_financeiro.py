@@ -55,7 +55,7 @@ class ExtracaoFinanceiro:
             
             # Espera o menu principal estar disponível
             self.locators['menu_relatorios'].wait_for(state="visible", timeout=5000)
-            self.locators['menu_relatorios'].click()
+            self.locators['menu_relatorios'].dblclick()
             logger.info("Menu Relatórios clicado")
             
             time.sleep(1)
