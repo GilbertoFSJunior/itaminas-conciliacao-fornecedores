@@ -31,20 +31,25 @@ class ExtracaoFinanceiro:
             'imprimir_btn': self.page.get_by_role('button', name='Imprimir'),
 
             # Janela de Parâmetros
-            'do_vencimento_campo': self.page.get_by_label('Do Vencimento?'),
-            'ate_o_vencimento_campo': self.page.get_by_label('Até o Vencimento?'),
-            'da_emissao_campo': self.page.get_by_label('Da Emissao?'),
-            'ate_emissao_campo': self.page.get_by_label('Ate a Emissão?'),
-            'da_data_contabil_campo': self.page.get_by_label('Da data contabil?'),
-            'ate_data_contabil_campo': self.page.get_by_label('Até data contabil?'),
-            'data_base_campo': self.page.get_by_label('Data Base?'),
+            'do_vencimento': self.page.locator('#COMP6024').get_by_role('textbox'),
+            'ate_o_vencimento': self.page.locator('#COMP6026').get_by_role('textbox'),
+            'da_emissao': self.page.locator('#COMP6036').get_by_role('textbox'),
+            'ate_a_emissao': self.page.locator('#COMP6038').get_by_role('textbox'),
+            'da_data_contabil': self.page.locator('#COMP6046').get_by_role('textbox'),
+            'ate_a_data_contabil': self.page.locator('#COMP6048').get_by_role('textbox'),
+            'data_base': self.page.locator('#COMP6076').get_by_role('textbox'),
             'ok_btn': self.page.get_by_role('button', name='OK'),
             
+
             # Janela de Seleção de Filiais
+            'fechar_btn': self.page.get_by_role('button', name='Fechar'),
             'selecao_filiais_janela': self.page.get_by_text('Seleção de filiais'),
             'matriz_filial_checkbox': self.page.get_by_text('Matriz e Filial'), # Se houver checkbox para isso
-            'marcar_todos_btn': self.page.get_by_role('button', name='Marca Todos- <F4>'),
-            'confirmar_btn': self.page.get_by_role('button', name='Confirmar')
+            'marcar_todos_btn': self.page.get_by_role('button', name='Marca Todos - <F4>'),
+            'confirmar': self.page.get_by_role('button', name='Confirmar'),
+
+            #Janela confirmar filiais
+            'nao': self.page.get_by_role('button', name='Não'),
         }
         logger.info("Seletores definidos")
 
@@ -54,22 +59,21 @@ class ExtracaoFinanceiro:
             logger.info("Iniciando navegação no menu...")
             
             # Espera o menu principal estar disponível
-            self.locators['menu_relatorios'].wait_for(state="visible", timeout=5000)
+            time.sleep(2)
+            self.locators['menu_relatorios'].wait_for(state="visible", timeout=10000)
             self.locators['menu_relatorios'].click()
             logger.info("Menu Relatórios clicado")
             
-            time.sleep(1)
-
-            self.locators['menu_financeiro'].wait_for(state="visible")
+            time.sleep(2)  
+            if not self.locators['menu_financeiro'].is_visible():
+                self.locators['menu_relatorios'].click()
+                time.sleep(1)
             self.locators['menu_financeiro'].click()
-
+            
             time.sleep(1)
 
             self.locators['menu_titulos_a_pagar'].wait_for(state="visible")
-            self.locators['menu_titulos_a_pagar'].click()
-
-            time.sleep(1)    
-
+            self.locators['menu_titulos_a_pagar'].click()    
             
         except PlaywrightTimeoutError:
             logger.error("Falha na navegação ou configuração da planilha")
@@ -96,18 +100,18 @@ class ExtracaoFinanceiro:
             logger.error(f"Falha na confirmação: {e}")
             raise  
 
-    def _criar_planilha(self):
-        """Cria a planilha com os dados necessários."""
-        try:
-            # Clicar para selecionar a opção "Planilha" 
+    
+
+    def _criar_planilha (self):
+        try: 
+            self.locators['planilha'].wait_for(state="visible")
             self.locators['planilha'].click()
+            time.sleep(1) 
+            self.locators['tipo_de_planilha'].select_option("3")
+            time.sleep(1)     
             
-            # Na opção "Tipo de planilha", selecionar "Formato de planilha" 
-            self.locators['tipo_de_planilha'].select_option('Formato de Tabela Xlsx').click() # Usando o texto, pois é mais robusto
-            
-            logger.info("Configuração de planilha realizada")
         except Exception as e:
-            logger.error(f"Falha ao criar planilha: {e}")
+            logger.error(f"Falha na escolha impressão de planilha {e}")
             raise
 
     def _outras_acoes(self):
@@ -117,6 +121,8 @@ class ExtracaoFinanceiro:
             # Na opção "Outras Ações", selecionar "Parâmetros" 
             self.locators['outras_acoes'].click()
             self.locators['parametros_menu'].click()
+            self.locators['imprimir_btn'].click()
+            time.sleep(5)
         except Exception as e:
             logger.error(f"Falha ao acessar outras ações: {e}")
             raise
@@ -154,7 +160,7 @@ class ExtracaoFinanceiro:
             time.sleep(1) 
 
             self.locators['ate_a_data_contabil'].click()
-            self.locators['ate_a_dcata_contabil'].fill(input_ate_a_data_contabil)
+            self.locators['ate_a_data_contabil'].fill(input_ate_a_data_contabil)
             time.sleep(1) 
 
             self.locators['data_base'].click()
@@ -162,47 +168,78 @@ class ExtracaoFinanceiro:
             time.sleep(1)
 
             self.locators['ok_btn'].click()
+            logger.info("Parâmetros preenchidos com sucesso")
 
+            
             
         except Exception as e:
             logger.error(f"Falha no preenchimento de parâmetros {e}")
             raise
 
-    def _selecionar_filiais_e_imprimir(self):
-        """Seleciona as filiais e inicia a impressão/download."""
+        time.sleep(5)
+
+    def _imprimir_e_baixar(self):
+        """Clica no botão de imprimir, fecha o popup e gerencia o download."""
         try:
-            logger.info("Iniciando seleção de filiais e impressão")
+            logger.info("Aguardando botão de impressão.")
+            self.locators['imprimir_btn'].wait_for(state='visible')
             
-            # A janela de seleção de filiais deve aparecer aqui, então esperamos por ela.
-            self.locators['marcar_todos_btn'].wait_for(state='visible')
-            
-            # Marcar todos
-            # "Selecionar as opções de 'Matriz e Filial' " 
-            # Assumindo que "Marca Todos" faz isso.
-            self.locators['marcar_todos_btn'].click() 
-            
-            # Confirmar seleção
-            self.locators['confirmar_btn'].click() 
-
-            # Clicar em "Imprimir"
-            # Clicar na opção "Imprimir". 
+            # Clica no botão "Imprimir"
             self.locators['imprimir_btn'].click()
-            
-            # Gerenciar download da planilha
-            with self.page.expect_download() as download_info:
-                # Se for necessário um clique adicional de confirmação,
-                # ele pode ser colocado aqui.
-                # Exemplo: self.locators['confirmar_btn'].click()
-                pass
 
-            download = download_info.value
-            download_path = f'./downloads/{download.suggested_filename()}'
-            download.save_as(download_path)
-            logger.info(f"Planilha baixada com sucesso: {download_path}")
+            time.sleep(5)
+
+            logger.info("Fechando popup de alerta.")
+            self.locators['fechar_btn'].wait_for(state='visible')
+            self.locators['fechar_btn'].click()
+            
+                        
+            
 
         except PlaywrightTimeoutError:
-            logger.error("Falha na seleção de filiais ou na impressão")
+            logger.error("Falha na impressão ou download: Tempo esgotado")
             raise
+        except Exception as e:
+            logger.error(f"Falha na impressão ou download: {e}")
+            raise
+
+    
+    def _selecionar_filiais(self):
+        """Interage com a janela de seleção de filiais."""
+        try:
+            logger.info("Aguardando janela de seleção de filiais.")
+            time.sleep(2)
+            #Esperar que o botão "Marcar Todos" fique visível na nova janela.
+            self.locators['marcar_todos_btn'].wait_for(state='visible')            
+            logger.info("Janela de filiais visível. Selecionando todas as filiais.")
+            self.locators['marcar_todos_btn'].click() 
+            time.sleep(2)
+            
+            logger.info("Confirmando a seleção de filiais.")
+            self.locators['confirmar'].click() 
+            time.sleep(3)
+
+            logger.info("Fechando popup de alerta.")
+            self.locators['fechar_btn'].wait_for(state='visible')
+            self.locators['fechar_btn'].click()
+           
+        except PlaywrightTimeoutError:
+            logger.error("Falha na seleção de filiais: Tempo esgotado")
+            raise
+        except Exception as e:
+            logger.error(f"Falha na seleção de filiais: {e}")
+            raise
+
+
+    def _confirmar_filiais(self):
+        try:
+            logger.info("Clicando no botão não")
+            self.locators['nao'].wait_for(state='visible')
+            self.locators['nao'].click()
+            logger.info("Botão 'Não' clicado")
+
+        except Exception as e:
+            logger.error(f"Falha ao clicar no botão 'Não': {e}")
 
     def execucao(self):
         """Fluxo principal de extração de planilha financeira."""
@@ -214,7 +251,9 @@ class ExtracaoFinanceiro:
             self._criar_planilha()
             self._outras_acoes()
             self._preencher_parametros()
-            self._selecionar_filiais_e_imprimir()
+            self._imprimir_e_baixar()
+            self._selecionar_filiais()
+            self._confirmar_filiais()
             logger.info("Extração da planilha financeira executada com sucesso")
             return {
                 'status': 'success',
@@ -223,4 +262,4 @@ class ExtracaoFinanceiro:
         except Exception as e:
             error_msg = f" Falha na execução da extração: {str(e)}"
             logger.error(error_msg)
-            return {'status': 'error', 'message': error_msg}
+            return {'status': 'errorn', 'message': error_msg}
